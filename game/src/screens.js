@@ -74,13 +74,23 @@ function chapterCard(ctx, scene, art, card, stars, hovered, now) {
   ctx.font = `bold 12px ${FONTS.ui}`;
   ctx.fillText(`CHAPTER ${scene.chapter}`, card.x + 16, y + 232);
   ctx.fillStyle = COLORS.cream;
-  ctx.font = `bold 19px ${FONTS.display}`;
+  fitFont(ctx, scene.title, card.w - 32, 19, `bold {px}px ${FONTS.display}`);
   ctx.fillText(scene.title, card.x + 16, y + 255);
   ctx.fillStyle = 'rgba(255,244,220,0.6)';
   ctx.font = `12px ${FONTS.ui}`;
   ctx.fillText(`${scene.diffs.length} differences  ·  ${scene.timeSec}s wick`, card.x + 16, y + 273);
   for (let s = 0; s < 3; s++) starShape(ctx, card.x + card.w - 62 + s * 20, y + 230, 7, s < stars, now);
   ctx.restore();
+}
+
+/** Set the largest font (from `px` down) at which `text` fits in `maxWidth`. */
+function fitFont(ctx, text, maxWidth, px, pattern) {
+  let size = px;
+  ctx.font = pattern.replace('{px}', size);
+  while (size > 10 && ctx.measureText(text).width > maxWidth) {
+    size--;
+    ctx.font = pattern.replace('{px}', size);
+  }
 }
 
 export function starShape(ctx, x, y, r, filled, now = 0) {
