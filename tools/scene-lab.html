@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Twinlight Tides - scene lab</title>
+<style>
+  body { margin: 0; background: #111; color: #ddd; font: 13px system-ui, sans-serif; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="lab"></canvas>
+<script type="module">
+  // Scene lab: paints a scene's two panels and a mask of every pixel that differs, then
+  // measures each difference against its hit circle. Used by tools/verify-scenes.mjs.
+  import { CHAPTERS } from '../game/src/chapters.js';
+  import { renderPanels } from '../game/src/scene-cache.js';
+  import { SCENE_W, SCENE_H } from '../game/src/config.js';
+
+  const THRESHOLD = 22;
+  const MARGIN = 8;
+
+  function measure(scene, panels) {
+    const a = panels.L.getContext('2d').getImageData(0, 0, SCENE_W, SCENE_H).data;
+    const b = panels.R.getContext('2d').getImageData(0, 0, SCENE_W, SCENE_H).data;
+    const inside = Object.fromEntries(scene.diffs.map((d) => [d.id, 0]));
+    const stray = [];
+    const mask = new Uint8Array(SCENE_W * SCENE_H);
+    for (let i = 0, p = 0; i < a.length; i += 4, p++) {
+      const delta = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+      if (delta < THRESHOLD) continue;
+      mask[p] = 1;
+      const x = p % SCENE_W;
+      const y = Math.floor(p / SCENE_W);
+      let owner = null;
+      for (const d of scene.diffs) if (Math.hypot(x - d.x, y - d.y) <= d.r + MARGIN) owner = d.id;
+      if (owner) inside[owner]++;
+      else stray.push([x, y]);
+    }
+    return { inside, stray: stray.length, straySample: stray.slice(0, 12), mask };
+  }
+
+  function drawSheet(scene, panels, mask) {
+    const lab = document.getElementById('lab');
+    lab.width = SCENE_W * 3 + 20;
+    lab.height = SCENE_H;
+    const ctx = lab.getContext('2d');
+    ctx.drawImage(panels.L, 0, 0);
+    ctx.drawImage(panels.R, SCENE_W + 10, 0);
+    const img = ctx.createImageData(SCENE_W, SCENE_H);
+    for (let p = 0; p < mask.length; p++) {
+      img.data[p * 4] = mask[p] ? 255 : 20;
+      img.data[p * 4 + 1] = mask[p] ? 60 : 20;
+      img.data[p * 4 + 2] = mask[p] ? 60 : 28;
+      img.data[p * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, SCENE_W * 2 + 20, 0);
+    ctx.strokeStyle = '#7ff0ff';
+    for (const d of scene.diffs) {
+      ctx.beginPath();
+      ctx.arc(SCENE_W * 2 + 20 + d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  window.labScene = (index) => {
+    const scene = CHAPTERS[index];
+    const t0 = performance.now();
+    const panels = renderPanels(scene);
+    const ms = Math.round(performance.now() - t0);
+    const result = measure(scene, panels);
+    drawSheet(scene, panels, result.mask);
+    return { id: scene.id, ms, inside: result.inside, stray: result.stray, straySample: result.straySample };
+  };
+  window.labCount = CHAPTERS.length;
+  window.labReady = true;
+</script>
+</body>
+</html>
