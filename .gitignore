@@ -1,0 +1,21 @@
+# dependencies and local build output
+node_modules/
+out/
+out-*/
+.capture/
+*.log
+
+# secrets and keys: never commit
+.env
+.env.*
+*.pem
+*.key
+*keypair*.json
+id_*
+*.tar.gz
+
+# editor / OS noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,21 @@
+{
+  "name": "makefun-a2-1216",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Lantern Tide Market - an original spot the difference game for desktop browsers.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "MAKEFUN_OUTPUT_DIR=out node main.ts",
+    "serve": "node serve.ts",
+    "verify": "node tools/verify-scenes.mjs",
+    "capture": "node tools/capture.mjs",
+    "playtest": "node tools/playtest.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}
