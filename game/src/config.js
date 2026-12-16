@@ -22,8 +22,8 @@ export const RULES = {
   comboBonus: 40,
   timeBonusPerSec: 6,
   lowTimeSec: 15,
-  loupeRadius: 74,
-  loupeZoom: 2.2,
+  loupeRadius: 60,
+  loupeZoom: 2.0,
 };
 
 export const COLORS = {

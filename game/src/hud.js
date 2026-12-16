@@ -328,21 +328,30 @@ export function drawWick(ctx, hunt, now) {
   ctx.restore();
 }
 
-/** Field notes: one chip per difference, its note revealed once found. */
+/** Field notes: one chip per difference, its note revealed once found, in two balanced rows. */
 export function drawLedger(ctx, hunt) {
   const diffs = hunt.scene.diffs;
-  const perRow = 5;
-  const chipW = 240;
-  const chipH = 30;
-  const x0 = 24;
-  const y0 = 604;
+  const perRow = Math.ceil(diffs.length / 2);
+  const gap = 8;
+  const left = 16;
+  const width = STAGE.w - 32;
+  const chipW = (width - (perRow - 1) * gap) / perRow;
+  const chipH = 28;
+  const y0 = 606;
   ctx.save();
-  ctx.font = `bold 11px ${FONTS.ui}`;
+  ctx.fillStyle = 'rgba(255,255,255,0.03)';
+  roundRect(ctx, left - 6, 588, width + 12, 98, 12);
+  ctx.fill();
+  ctx.font = `bold 10px ${FONTS.ui}`;
   ctx.fillStyle = 'rgba(255,244,220,0.5)';
-  ctx.fillText('FIELD NOTES', x0, y0 - 8);
+  ctx.fillText('FIELD NOTES', left + 4, y0 - 7);
   diffs.forEach((d, i) => {
-    const x = x0 + (i % perRow) * (chipW + 8);
-    const y = y0 + Math.floor(i / perRow) * (chipH + 8);
+    const row = i < perRow ? 0 : 1;
+    const inRow = row === 0 ? perRow : diffs.length - perRow;
+    const col = row === 0 ? i : i - perRow;
+    const rowW = inRow * chipW + (inRow - 1) * gap;
+    const x = left + (width - rowW) / 2 + col * (chipW + gap);
+    const y = y0 + row * (chipH + 6);
     const f = hunt.found.get(d.id);
     ctx.fillStyle = f ? 'rgba(255,211,107,0.16)' : 'rgba(255,255,255,0.05)';
     roundRect(ctx, x, y, chipW, chipH, 8);
@@ -352,20 +361,21 @@ export function drawLedger(ctx, hunt) {
     ctx.stroke();
     ctx.textBaseline = 'middle';
     if (f) {
-      check(ctx, x + 16, y + chipH / 2);
+      check(ctx, x + 15, y + chipH / 2);
       ctx.fillStyle = COLORS.cream;
       ctx.font = `13px ${FONTS.ui}`;
-      ctx.fillText(d.note, x + 30, y + chipH / 2 + 1);
+      ctx.fillText(d.note, x + 28, y + chipH / 2 + 1, chipW - 36);
     } else {
       ctx.fillStyle = 'rgba(255,255,255,0.28)';
       ctx.font = `bold 13px ${FONTS.ui}`;
-      ctx.fillText(`${i + 1}.  still hidden . . .`, x + 14, y + chipH / 2 + 1);
+      ctx.fillText(`${i + 1}.  still hidden . . .`, x + 14, y + chipH / 2 + 1, chipW - 22);
     }
   });
   ctx.font = `12px ${FONTS.ui}`;
   ctx.fillStyle = 'rgba(255,244,220,0.45)';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText('Click a difference on either picture   ·   H hint   ·   hold Z magnifier   ·   P pause   ·   R restart   ·   M sound', x0, 706);
+  ctx.textAlign = 'center';
+  ctx.fillText('Click a difference on either picture   ·   H hint   ·   hold Z magnifier   ·   P pause   ·   R restart   ·   M sound', STAGE.w / 2, 708);
   ctx.restore();
 }
 

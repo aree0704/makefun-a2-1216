@@ -55,6 +55,7 @@ export const lanternMarket = {
 
     ctx.drawImage(upper, 0, 0);
     paintCanal(ctx, truth, rng);
+    paintMist(ctx, rng);
     paintFarBoat(ctx);
     paintFruitBoat(ctx, has);
     paintHeronPost(ctx, has);
@@ -106,6 +107,8 @@ function paintSkyline(ctx, has) {
   // Haze where the city meets the water.
   ctx.fillStyle = linear(ctx, 0, HORIZON - 40, 0, HORIZON, [[0, 'rgba(255,140,90,0)'], [1, 'rgba(255,140,90,0.35)']]);
   ctx.fillRect(0, HORIZON - 40, W, 40);
+  pennants(ctx, 150, 214, 380, 222, 22);
+  pennants(ctx, 482, 220, 600, 212, 18);
 
   for (let ci = 0; ci < CORDS.length; ci++) {
     const c = CORDS[ci];
@@ -116,6 +119,22 @@ function paintSkyline(ctx, has) {
       const isJade = ci === JADE_LANTERN.cord && i === JADE_LANTERN.index && has('jade-lantern');
       paperLantern(ctx, p.x, p.y, 1, isJade ? '#38e0a0' : hue);
     }
+  }
+}
+
+/** A string of little shop pennants sagging between two rooftops. */
+function pennants(ctx, x0, y0, x1, y1, sag) {
+  drawCord(ctx, x0, y0, x1, y1, sag, 'rgba(30,14,20,0.8)', 0.8);
+  const colors = ['#ff5a5a', '#ffd166', '#5ad1c8', '#ff8fb1', '#f6f0e0'];
+  const n = Math.floor((x1 - x0) / 11);
+  for (let i = 1; i < n; i++) {
+    const p = cordPoint(x0, y0, x1, y1, sag, i / n);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.beginPath();
+    ctx.moveTo(p.x - 3.2, p.y);
+    ctx.lineTo(p.x + 3.2, p.y);
+    ctx.lineTo(p.x, p.y + 7);
+    ctx.fill();
   }
 }
 
@@ -148,10 +167,10 @@ function paintClouds(ctx, rng) {
 }
 
 function house(ctx, rng, x, w, top, color) {
-  ctx.fillStyle = color;
+  ctx.fillStyle = linear(ctx, x, 0, x + w, 0, [[0, shade(color, 0.12)], [1, shade(color, -0.2)]]);
   ctx.fillRect(x, top, w, HORIZON - top);
-  // Upturned eaves.
-  ctx.fillStyle = shade(color, -0.35);
+  // Upturned eaves with rows of roof tiles and a rim of lantern light along the edge.
+  ctx.fillStyle = shade(color, -0.4);
   ctx.beginPath();
   ctx.moveTo(x - 7, top + 3);
   ctx.quadraticCurveTo(x + w * 0.2, top - 2, x + w * 0.3, top - 11);
@@ -159,15 +178,51 @@ function house(ctx, rng, x, w, top, color) {
   ctx.quadraticCurveTo(x + w * 0.8, top - 2, x + w + 7, top + 3);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+  ctx.lineWidth = 0.6;
+  for (let k = 1; k < 4; k++) {
+    const yy = top - 11 + k * 3.4;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.3 - k * 3, yy);
+    ctx.lineTo(x + w * 0.7 + k * 3, yy);
+    ctx.stroke();
+  }
+  for (let tx = x + w * 0.3; tx < x + w * 0.7; tx += 3.5) {
+    ctx.beginPath();
+    ctx.moveTo(tx, top - 11);
+    ctx.lineTo(tx + (tx - x - w / 2) * 0.25, top + 1);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,170,110,0.45)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(x - 7, top + 3);
+  ctx.quadraticCurveTo(x + w * 0.2, top - 2, x + w * 0.3, top - 11);
+  ctx.stroke();
+  // Shoji windows: lit paper panes split by dark lattice.
   for (let wy = top + 9; wy < HORIZON - 12; wy += 15) {
     for (let wx = x + 6; wx < x + w - 9; wx += 12) {
       const lit = rng.chance(0.42);
       const warm = rng.pick(['#ffcf7a', '#ffb35c', '#ffe3a3']);
       if (!lit) continue;
       ctx.fillStyle = warm;
-      ctx.fillRect(wx, wy, 5, 7);
-      glow(ctx, wx + 2.5, wy + 3.5, 9, warm, 0.25);
+      ctx.fillRect(wx, wy, 6, 8);
+      ctx.fillStyle = 'rgba(60,24,20,0.7)';
+      ctx.fillRect(wx + 2.6, wy, 0.8, 8);
+      ctx.fillRect(wx, wy + 3.6, 6, 0.8);
+      glow(ctx, wx + 3, wy + 4, 10, warm, 0.28);
     }
+  }
+  // Some houses have a wooden balcony lit from below.
+  const balcony = rng.chance(0.45);
+  const by = top + rng.range(16, 30);
+  if (balcony && by < HORIZON - 20) {
+    ctx.fillStyle = 'rgba(255,170,90,0.18)';
+    ctx.fillRect(x - 2, by + 4, w + 4, 8);
+    ctx.fillStyle = '#1e0e14';
+    ctx.fillRect(x - 3, by, w + 6, 2);
+    ctx.fillRect(x - 3, by + 7, w + 6, 1.4);
+    for (let bx = x - 2; bx < x + w + 3; bx += 4) ctx.fillRect(bx, by, 1, 8);
   }
 }
 
@@ -296,8 +351,34 @@ function paintCanal(ctx, truth, rng) {
     const x = rng.range(20, W - 20);
     const y = rng.range(HORIZON + 30, H - 20);
     if ((x > 140 && x < 470 && y < 380) || (x < 150 && y > 380)) continue;
-    lotusCandle(ctx, x, y, 0.7 + (y - HORIZON) / 260);
+    const s = 0.7 + (y - HORIZON) / 260;
+    ctx.strokeStyle = 'rgba(255,200,150,0.22)';
+    ctx.lineWidth = 0.8;
+    for (const k of [1.6, 2.5, 3.4]) {
+      ctx.beginPath();
+      ctx.ellipse(x, y + 1, 9 * s * k, 2.6 * s * k, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    lotusCandle(ctx, x, y, s);
   }
+}
+
+/** Low mist drifting over the canal: soft pink-violet bands just above the water. */
+function paintMist(ctx, rng) {
+  ctx.save();
+  for (let i = 0; i < 14; i++) {
+    const y = rng.range(HORIZON - 14, HORIZON + 40);
+    const x = rng.range(-60, W);
+    ctx.fillStyle = radial(ctx, x + 80, y, 4, 110, [[0, 'rgba(255,190,220,0.13)'], [1, 'rgba(255,190,220,0)']]);
+    ctx.save();
+    ctx.translate(x + 80, y);
+    ctx.scale(1, 0.12);
+    ctx.beginPath();
+    ctx.arc(0, 0, 110, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 function lotusCandle(ctx, x, y, s) {
@@ -413,7 +494,49 @@ function paintFruitBoat(ctx, has) {
   ctx.moveTo(196, 350);
   ctx.quadraticCurveTo(310, 358, 420, 344);
   ctx.stroke();
-  glow(ctx, 330, 350, 90, '#ff9a4a', 0.25);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(160, 306);
+  ctx.quadraticCurveTo(190, 334, 240, 336);
+  ctx.lineTo(380, 336);
+  ctx.quadraticCurveTo(430, 334, 452, 300);
+  ctx.quadraticCurveTo(440, 350, 380, 366);
+  ctx.lineTo(240, 368);
+  ctx.quadraticCurveTo(178, 360, 160, 306);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(20,8,2,0.55)';
+  ctx.lineWidth = 0.9;
+  for (let k = 1; k <= 5; k++) {
+    ctx.beginPath();
+    ctx.moveTo(160, 306 + k * 6);
+    ctx.quadraticCurveTo(306, 342 + k * 6, 452, 300 + k * 6);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,190,120,0.18)';
+  for (let k = 1; k <= 5; k++) {
+    ctx.beginPath();
+    ctx.moveTo(160, 307.5 + k * 6);
+    ctx.quadraticCurveTo(306, 343.5 + k * 6, 452, 301.5 + k * 6);
+    ctx.stroke();
+  }
+  for (let px = 200; px < 440; px += 46) {
+    ctx.fillStyle = 'rgba(20,8,2,0.4)';
+    ctx.fillRect(px, 336, 1.2, 32);
+  }
+  ctx.restore();
+  glow(ctx, 330, 344, 96, '#ff9a4a', 0.32);
+  glow(ctx, 302, 312, 40, '#ffb06a', 0.3);
+  glow(ctx, 358, 312, 40, '#ffd27a', 0.3);
+  // The boat's reflection: a dark wobble with lantern streaks.
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [lx, c] of [[302, '255,150,80'], [358, '255,210,120']]) {
+    for (let k = 0; k < 7; k++) {
+      ctx.fillStyle = `rgba(${c},${0.3 - k * 0.035})`;
+      ctx.fillRect(lx - 5 + Math.sin(k * 1.7) * 3, 374 + k * 5, 10 - k, 1.6);
+    }
+  }
+  ctx.restore();
 
   // Bow mast and pennant.
   ctx.fillStyle = '#2a160a';
