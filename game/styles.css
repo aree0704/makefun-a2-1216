@@ -1,0 +1,19 @@
+/* The stage: a 1280x720 canvas scaled to fit any desktop window, letterboxed on ink. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #05060d;
+  overflow: hidden;
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100vw, 177.78vh);
+  height: min(56.25vw, 100vh);
+  display: block;
+  user-select: none;
+  touch-action: none;
+}
